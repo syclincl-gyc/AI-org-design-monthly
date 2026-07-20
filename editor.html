@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI组织设计月报｜内容编辑器</title>
+<style>
+body{margin:0;background:#e9ddc1;color:#213d31;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(980px,calc(100% - 32px));margin:40px auto}
+h1,h2{font-family:Georgia,"Songti SC",serif;font-weight:500}
+.panel{background:#f5edda;border:1px solid rgba(33,61,49,.22);padding:24px;margin:18px 0}
+label{display:block;font-weight:700;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid rgba(33,61,49,.35);background:#fffaf0;color:#213d31}
+textarea{min-height:90px}
+button,a{display:inline-block;border:1px solid #213d31;background:transparent;color:#213d31;padding:10px 14px;border-radius:999px;font-weight:700;text-decoration:none;cursor:pointer;margin:6px 6px 6px 0}
+button:hover,a:hover{background:#213d31;color:#f5edda}
+.module{border-top:1px solid rgba(33,61,49,.2);padding-top:15px;margin-top:15px}
+small{color:#5b695f}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html">← 返回网站</a>
+<h1>内容与节奏编辑器</h1>
+<p>这里用于调整更新频率、观察窗口、版本号和模块路线图。保存后会下载新的 <code>site-config.js</code>；把它替换到网站的 <code>data/</code> 文件夹并重新发布，固定网址不变。</p>
+
+<div class="panel">
+  <h2>发布设置</h2>
+  <label>显示名称</label><input id="brand">
+  <label>更新频率</label>
+  <select id="cadence">
+    <option value="monthly">每月一次</option>
+    <option value="semimonthly">每月两次</option>
+    <option value="weekly">每周一次</option>
+  </select>
+  <label>页面显示的频率说明</label><input id="cadenceLabel">
+  <label>观察窗口</label><input id="window">
+  <label>内容版本</label><input id="version">
+</div>
+
+<div class="panel">
+  <h2>模块路线图</h2>
+  <div id="modules"></div>
+  <button id="add">新增模块</button>
+</div>
+
+<button id="download">下载新的 site-config.js</button>
+<a href="index.html">预览网站</a>
+<p><small>说明：这是无后端版本，编辑器不会直接改线上网站。线上永久保存需要把下载的配置提交到 GitHub；以后可以由 Codex 自动完成。</small></p>
+</main>
+<script src="data/site-config.js"></script>
+<script>
+const cfg=JSON.parse(JSON.stringify(window.SITE_CONFIG||{}));
+const $=id=>document.getElementById(id);
+$('brand').value=cfg.brand||'';
+$('cadence').value=cfg.cadence||'monthly';
+$('cadenceLabel').value=cfg.cadenceLabel||'';
+$('window').value=cfg.observationWindow||'';
+$('version').value=cfg.contentVersion||'';
+
+function render(){
+  $('modules').innerHTML=(cfg.modules||[]).map((m,i)=>`
+    <div class="module">
+      <label>模块名称</label><input data-i="${i}" data-k="name" value="${m.name||''}">
+      <label>状态</label>
+      <select data-i="${i}" data-k="status">
+        <option ${m.status==='active'?'selected':''}>active</option>
+        <option ${m.status==='planned'?'selected':''}>planned</option>
+        <option ${m.status==='paused'?'selected':''}>paused</option>
+      </select>
+      <label>说明</label><textarea data-i="${i}" data-k="description">${m.description||''}</textarea>
+      <button data-remove="${i}">删除模块</button>
+    </div>`).join('');
+}
+render();
+
+document.addEventListener('input',e=>{
+  if(e.target.dataset.i!==undefined){
+    cfg.modules[+e.target.dataset.i][e.target.dataset.k]=e.target.value;
+  }
+});
+document.addEventListener('click',e=>{
+  if(e.target.dataset.remove!==undefined){
+    cfg.modules.splice(+e.target.dataset.remove,1);render();
+  }
+});
+$('add').onclick=()=>{cfg.modules.push({id:'module-'+Date.now(),name:'新模块',status:'planned',description:''});render()};
+$('download').onclick=()=>{
+  cfg.brand=$('brand').value;
+  cfg.cadence=$('cadence').value;
+  cfg.cadenceLabel=$('cadenceLabel').value;
+  cfg.observationWindow=$('window').value;
+  cfg.contentVersion=$('version').value;
+  const text='window.SITE_CONFIG = '+JSON.stringify(cfg,null,2)+';\\n';
+  const blob=new Blob([text],{type:'application/javascript;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='site-config.js';a.click();URL.revokeObjectURL(a.href);
+};
+</script>
+</body></html>

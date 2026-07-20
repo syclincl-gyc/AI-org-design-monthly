@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="description" content="AI组织设计月报｜人与AI Agent协作、组织重构、治理与责任案例。" />
+  <title>AI组织设计月报｜Lin Senior BA OS</title>
+  <style>
+    :root{
+      --paper:#e9ddc1;
+      --paper-2:#f5edda;
+      --ink:#213d31;
+      --ink-2:#4a3a2f;
+      --moss:#405b45;
+      --sage:#74836b;
+      --clay:#a66b52;
+      --line:rgba(33,61,49,.22);
+      --card:rgba(248,241,224,.82);
+      --shadow:0 18px 45px rgba(60,43,29,.14);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      color:var(--ink);
+      background:
+        linear-gradient(rgba(233,221,193,.95),rgba(233,221,193,.95)),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.08'/%3E%3C/svg%3E");
+      font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+      line-height:1.75;
+    }
+    a{color:inherit}
+    .shell{width:min(1180px,calc(100% - 32px));margin:auto}
+    .nav{
+      position:sticky;top:0;z-index:20;
+      border-bottom:1px solid var(--line);
+      background:rgba(233,221,193,.9);
+      backdrop-filter:blur(14px);
+    }
+    .nav-inner{display:flex;align-items:center;justify-content:space-between;padding:16px 0;gap:20px}
+    .brand{font-family:Georgia,"Noto Serif SC",serif;font-size:20px;letter-spacing:.04em}
+    .nav-links{display:flex;gap:20px;font-size:13px;text-transform:uppercase;letter-spacing:.12em}
+    .nav-actions{display:flex;gap:8px}
+    button,.button{
+      border:1px solid var(--ink);
+      color:var(--ink);
+      background:transparent;
+      padding:9px 14px;border-radius:999px;
+      font-weight:700;cursor:pointer;
+    }
+    button:hover,.button:hover{background:var(--ink);color:var(--paper-2)}
+    .hero{
+      min-height:78vh;display:grid;place-items:center;text-align:center;
+      padding:110px 0 80px;position:relative;overflow:hidden
+    }
+    .hero:before,.hero:after{
+      content:"";position:absolute;border:1px solid var(--line);border-radius:50%;
+      width:430px;height:430px;opacity:.55
+    }
+    .hero:before{left:-240px;top:80px}
+    .hero:after{right:-250px;bottom:-90px}
+    .kicker{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--clay)}
+    h1,h2,h3{font-family:Georgia,"Noto Serif SC","Songti SC",serif;font-weight:500;line-height:1.15}
+    h1{font-size:clamp(50px,9vw,116px);margin:22px auto 16px;max-width:1000px;letter-spacing:-.04em}
+    .hero p{font-family:Georgia,"Noto Serif SC",serif;font-style:italic;color:var(--ink-2);font-size:18px}
+    .hero-meta{margin-top:36px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+    .chip{border:1px solid var(--line);padding:7px 12px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.18)}
+    section{padding:80px 0;border-top:1px solid var(--line)}
+    .section-head{display:grid;grid-template-columns:.7fr 1.3fr;gap:40px;align-items:end;margin-bottom:44px}
+    .section-head h2{font-size:clamp(38px,6vw,72px);margin:0}
+    .section-head p{margin:0;color:var(--ink-2)}
+    .summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    .summary{
+      min-height:220px;padding:25px;border:1px solid var(--line);background:var(--card);
+      box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:space-between
+    }
+    .summary .num{font-family:Georgia,serif;font-size:40px;color:var(--clay)}
+    .summary h3{font-size:22px;margin:30px 0 8px}
+    .summary p{margin:0;font-size:14px;color:var(--ink-2)}
+    .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+    .filter.active{background:var(--ink);color:var(--paper-2)}
+    .cases{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+    .case{
+      border:1px solid var(--line);background:var(--card);padding:28px;box-shadow:var(--shadow);
+      transition:.25s ease
+    }
+    .case:hover{transform:translateY(-3px)}
+    .case.hidden{display:none}
+    .case-tag{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--clay)}
+    .case h3{font-size:30px;margin:12px 0 16px}
+    .fact-box{border-left:3px solid var(--moss);padding-left:16px;margin:18px 0;color:var(--ink-2)}
+    .details{display:none;margin-top:20px;border-top:1px solid var(--line);padding-top:20px}
+    .case.open .details{display:block}
+    .details h4{margin:18px 0 4px;color:var(--clay)}
+    .details ul{padding-left:20px}
+    .source{font-size:12px;color:var(--sage);word-break:break-word}
+    .source a{text-decoration:underline;text-underline-offset:3px}
+    .flow{
+      display:grid;grid-template-columns:repeat(4,1fr);gap:10px
+    }
+    .flow-card{padding:22px;border-top:3px solid var(--clay);background:rgba(255,255,255,.15)}
+    .flow-card strong{font-family:Georgia,"Noto Serif SC",serif;font-size:24px}
+    .playbook{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+    .panel{padding:30px;background:var(--card);border:1px solid var(--line)}
+    .panel h3{font-size:32px;margin-top:0}
+    .permission{display:grid;grid-template-columns:90px 1fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+    .level{font-family:Georgia,serif;font-weight:bold}
+    .green .level{color:#3c7247}.amber .level{color:#9b6b20}.red .level{color:#a33d32}
+    .workflow{counter-reset:step}
+    .step{display:grid;grid-template-columns:54px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+    .step:before{
+      counter-increment:step;content:counter(step,decimal-leading-zero);
+      font:28px Georgia,serif;color:var(--clay)
+    }
+    .quote{font:italic 28px/1.45 Georgia,"Noto Serif SC",serif;max-width:860px;margin:0 auto;text-align:center}
+    footer{padding:50px 0 80px;border-top:1px solid var(--line)}
+    .footer-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+    .edit-note{font-size:12px;color:var(--ink-2)}
+    [contenteditable="true"]{outline:2px dashed var(--clay);outline-offset:5px;background:rgba(255,255,255,.25)}
+    .toast{position:fixed;right:22px;bottom:22px;background:var(--ink);color:var(--paper-2);padding:12px 16px;border-radius:8px;display:none;z-index:50}
+    @media(max-width:850px){
+      .nav-links{display:none}
+      .section-head,.playbook,.footer-grid{grid-template-columns:1fr}
+      .summary-grid,.cases,.flow{grid-template-columns:1fr}
+      h1{font-size:56px}
+    }
+    @media print{
+      .nav,.filters,.toggle,.edit-note{display:none!important}
+      .details{display:block!important}
+      body{background:#fff}
+      .case,.summary,.panel{box-shadow:none}
+    }
+  </style>
+</head>
+<body>
+<div class="nav">
+  <div class="shell nav-inner">
+    <div class="brand">AI Organization Monthly</div>
+    <div class="nav-links">
+      <a href="#signals">Signals</a><a href="#cases">Cases</a><a href="#os">OS</a><a href="#roadmap">Roadmap</a><a href="#workflow">Workflow</a>
+    </div>
+    <div class="nav-actions">
+      <a class="button" href="editor.html">内容编辑器</a><button id="editBtn">页面微调</button>
+      <button id="exportBtn">导出 HTML</button>
+    </div>
+  </div>
+</div>
+
+<header class="hero shell">
+  <div>
+    <div class="kicker">Monthly Intelligence · July 2026</div>
+    <h1 data-edit>AI组织设计月报</h1>
+    <p data-edit>在安静处看清变化：人、Agent、权限与责任正在重新排布。</p>
+    <div class="hero-meta">
+      <span class="chip" id="cadenceChip">每月 20 日更新</span><span class="chip" id="windowChip">观察期 2026.06.19—07.20</span>
+      <span class="chip">Professional Services</span>
+      <span class="chip">Software</span>
+      <span class="chip">Finance</span>
+      <span class="chip">Healthcare</span>
+    </div>
+  </div>
+</header>
+
+<section id="signals">
+  <div class="shell">
+    <div class="section-head">
+      <h2>本月信号</h2>
+      <p data-edit>AI Agent正在从“工具”变成被管理的数字劳动力。真正稀缺的能力不再只是产出，而是定义目标、配置权限、设置审核门槛并承担最终责任。</p>
+    </div>
+    <div class="summary-grid">
+      <div class="summary"><div class="num">01</div><div><h3 data-edit>正式组织身份</h3><p data-edit>Agent开始获得登录身份、岗位范围、人类经理与绩效责任。</p></div></div>
+      <div class="summary"><div class="num">02</div><div><h3 data-edit>岗位内容重构</h3><p data-edit>Junior生产任务被压缩；Manager转向编排、审核与异常处理。</p></div></div>
+      <div class="summary"><div class="num">03</div><div><h3 data-edit>权限开始分级</h3><p data-edit>从永久凭证转向临时授权、人工认领与可撤销执行。</p></div></div>
+      <div class="summary"><div class="num">04</div><div><h3 data-edit>能力断层风险</h3><p data-edit>自动化基础工作后，新人可能失去形成判断力的训练过程。</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="cases">
+  <div class="shell">
+    <div class="section-head">
+      <h2>行业案例</h2>
+      <p>点击行业筛选；点击卡片中的“展开分析”查看岗位变化、责任分配、风险与对 Senior BA OS 的启发。</p>
+    </div>
+    <div class="filters">
+      <button class="filter active" data-filter="all">全部</button>
+      <button class="filter" data-filter="professional">专业服务</button>
+      <button class="filter" data-filter="software">软件工程</button>
+      <button class="filter" data-filter="finance">金融</button>
+      <button class="filter" data-filter="health">医疗</button>
+    </div>
+    <div class="cases">
+      <article class="case" data-cat="professional">
+        <div class="case-tag">Professional Services · Talent Mix</div>
+        <h3 data-edit>Thomson Reuters：减少一般工程岗位，增加 Senior 与 AI-native 岗位</h3>
+        <div class="fact-box" data-edit><strong>事实：</strong>公司确认削减少量工程岗位，同时计划两年内净新增 250 多个工程岗位，多数为 Senior 和 AI-native。</div>
+        <button class="toggle">展开分析</button>
+        <div class="details">
+          <h4>岗位变化</h4><p data-edit>一般开发与标准维护岗位承压；懂专业场景、能设计AI工作流和控制风险的Senior岗位增加。</p>
+          <h4>风险</h4><p data-edit>人才结构可能出现杠铃化：初中级岗位减少，未来却缺少具备基本功的Senior审核者。</p>
+          <h4>对 Lin 的启发</h4><p data-edit>保留“无AI重建、查错、比较解释”三类训练任务，防止OS只提升交付速度却削弱成长链。</p>
+          <p class="source">来源：<a target="_blank" href="https://www.reuters.com/legal/litigation/thomson-reuters-cut-small-number-engineering-jobs-2026-07-13/">Reuters</a></p>
+        </div>
+      </article>
+
+      <article class="case" data-cat="professional">
+        <div class="case-tag">Professional Services · Legal Delivery</div>
+        <h3 data-edit>Garfield AI 与 Ropes & Gray：交付拆分，训练体系重建</h3>
+        <div class="fact-box" data-edit><strong>事实：</strong>Garfield AI完成诉前与庭审材料准备，人类大律师出庭；Ropes & Gray让新人开发真实法律AI工作流，并将成果纳入机构库。</div>
+        <button class="toggle">展开分析</button>
+        <div class="details">
+          <h4>责任边界</h4><p data-edit>Agent负责标准化准备；人类负责法庭表达、专业判断、程序责任与客户主张。</p>
+          <h4>风险</h4><p data-edit>新人会使用AI，却没有亲自形成法律基本功；AI虚构引用和程序错误仍需人工复核。</p>
+          <h4>对 Lin 的启发</h4><p data-edit>采用“AI准备＋人类主张”：Agent做benchmark、数据底稿与初始假设；Lin做品牌语境、Beta/Alpha判断和对外观点。</p>
+          <p class="source">来源：<a target="_blank" href="https://www.garfield.law/press/garfield-ai-wins-first-court-trial-with-regulated-ai-lawyer">Garfield AI</a> · <a target="_blank" href="https://www.ropesgray.com/en/news-and-events/news/2026/07/in-the-american-lawyer-ropes-grays-trailblazer-cup-featured-as-innovative-ai-training-competition">Ropes & Gray</a></p>
+        </div>
+      </article>
+
+      <article class="case" data-cat="software">
+        <div class="case-tag">Software · Review Protocol</div>
+        <h3 data-edit>GitHub：更强工具不等于更好审查，工作协议决定质量</h3>
+        <div class="fact-box" data-edit><strong>事实：</strong>Copilot Code Review调整文件探索与指令后，成本约下降20%，官方称审查质量维持。</div>
+        <button class="toggle">展开分析</button>
+        <div class="details">
+          <h4>岗位变化</h4><p data-edit>工程师从亲自编写，转向设定意图、设计Agent执行路径、读取trace并批准最终结果。</p>
+          <h4>风险</h4><p data-edit>上下文越大、搜索越广，反而可能增加噪音和成本；完整输出不等于覆盖关键风险。</p>
+          <h4>对 Lin 的启发</h4><p data-edit>每个Agent必须有岗位专属协议。Research Agent先锁问题与证据范围；QA Agent先锁口径、数量级和推论边界。</p>
+          <p class="source">来源：<a target="_blank" href="https://github.blog/changelog/2026-06-25-copilot-code-review-analysis-depth-and-efficiency-updates/">GitHub Changelog</a></p>
+        </div>
+      </article>
+
+      <article class="case" data-cat="software">
+        <div class="case-tag">Software · Temporary Permission</div>
+        <h3 data-edit>Cloudflare：Agent先临时部署，人类认领后才转为正式资产</h3>
+        <div class="fact-box" data-edit><strong>事实：</strong>Agent可使用临时账户部署Worker，60分钟内由人类认领；未认领则自动失效。</div>
+        <button class="toggle">展开分析</button>
+        <div class="details">
+          <h4>治理模式</h4><p data-edit>临时授权 → 有限任务 → 人类认领 → 正式资产。权限具有范围、期限和归属。</p>
+          <h4>风险</h4><p data-edit>临时资源可能形成影子系统；人工认领可能退化为机械点击。</p>
+          <h4>对 Lin 的启发</h4><p data-edit>OS默认只读；草稿和中间文件可临时写入；数据口径、正式PPT、客户发送和外部观点禁止自主执行。</p>
+          <p class="source">来源：<a target="_blank" href="https://developers.cloudflare.com/changelog/post/2026-06-19-temporary-accounts-for-agents/">Cloudflare Docs</a></p>
+        </div>
+      </article>
+
+      <article class="case" data-cat="finance">
+        <div class="case-tag">Finance · Digital Employees</div>
+        <h3 data-edit>BNY、Morgan Stanley、UBS：Agent有身份，人类保留决策与管理责任</h3>
+        <div class="fact-box" data-edit><strong>事实：</strong>BNY为部分数字员工配置登录身份、任务和人类经理；UBS由Agent提醒和准备，顾问决策后再执行交易与转账。</div>
+        <button class="toggle">展开分析</button>
+        <div class="details">
+          <h4>责任拆分</h4><p data-edit>人类持有目标责任、决策责任和管理责任；Agent获得有限执行权。</p>
+          <h4>风险</h4><p data-edit>人工批准可能退化成快速点击；表面由人类决策，实际已被Agent建议框定。</p>
+          <h4>对 Lin 的启发</h4><p data-edit>Research无推荐权；Insight无最终结论权；Devil无覆盖权；QA拥有阻断权；Lin拥有最终签发权；Windy或项目Owner拥有客户使用权。</p>
+          <p class="source">来源：<a target="_blank" href="https://www.reuters.com/business/finance/wall-street-banks-ramp-up-digital-assistants-bid-to-win-productivity-race-2026-07-13/">Reuters</a></p>
+        </div>
+      </article>
+
+      <article class="case" data-cat="health">
+        <div class="case-tag">Healthcare · Consent & Accountability</div>
+        <h3 data-edit>NHS与Rhode Island：规模化部署伴随知情权和人工复核规则</h3>
+        <div class="fact-box" data-edit><strong>事实：</strong>NHS扩大AI分诊与记录工具；Rhode Island要求医疗机构披露环境式AI记录工具并允许患者退出，同时复核记录准确性。</div>
+        <button class="toggle">展开分析</button>
+        <div class="details">
+          <h4>责任分层</h4><p data-edit>患者拥有知情和退出权；医生复核记录与医疗决策；机构负责工具采购、验证、部署条件和监控。</p>
+          <h4>风险</h4><p data-edit>病历遗漏或虚构、数据安全、数字排斥、形式化复核，以及把系统风险全部压给一线使用者。</p>
+          <h4>对 Lin 的启发</h4><p data-edit>D1M/UCO若提供企业Agent，组织必须承担版本记录、输出标准、事故调查、培训和合理工作量，不能让最后使用材料的单个BA承担全部责任。</p>
+          <p class="source">来源：<a target="_blank" href="https://www.england.nhs.uk/2026/07/nhs-accelerates-artificial-intelligence-rollout-to-cut-waiting-times-and-improve-care-for-millions/">NHS England</a> · <a target="_blank" href="https://www.rilegislature.gov/pressrelease/_layouts/15/ril.pressrelease.inputform/DisplayForm.aspx?ID=376761&List=c8baae31-3c10-431c-8dcd-9dbbe21ce3e9">Rhode Island General Assembly</a></p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="shell">
+    <div class="section-head"><h2>层级变化</h2><p>责任没有消失，而是逐步上移到定义工作流、授予权限、批准结论和部署系统的人。</p></div>
+    <div class="flow">
+      <div class="flow-card"><strong>Junior</strong><p data-edit>从资料搬运和初稿，转向验证、错误标注、样本构建、Agent训练与例外处理。</p></div>
+      <div class="flow-card"><strong>Manager</strong><p data-edit>增加Agent编排、权限控制、质量审核、绩效监控与异常升级职责。</p></div>
+      <div class="flow-card"><strong>Senior</strong><p data-edit>聚焦问题定义、商业优先级、风险取舍、客户沟通和最终签发。</p></div>
+      <div class="flow-card"><strong>Organization</strong><p data-edit>承担采购、部署、数据权限、人才培养与系统性事故责任。</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="os">
+  <div class="shell">
+    <div class="section-head"><h2>Senior BA OS</h2><p>一个可管理的AI团队，需要角色注册、分级权限、可追溯的Claim Ledger和明确的人工签发点。</p></div>
+    <div class="playbook">
+      <div class="panel">
+        <h3>三级权限</h3>
+        <div class="permission green"><div class="level">GREEN</div><div data-edit>公开资料收集、格式整理、引用提取、基础计算、已锁定模板中的图表更新。</div></div>
+        <div class="permission amber"><div class="level">AMBER</div><div data-edit>竞品归类、benchmark选择、消费者解释、异常处理、初步洞察与 implication，必须人工审核。</div></div>
+        <div class="permission red"><div class="level">RED</div><div data-edit>口径变更、客户结论、品牌战略、Beta/Alpha归因、资源建议、外部发送与正式PPT替换，由Lin签发。</div></div>
+      </div>
+      <div class="panel">
+        <h3>Agent Registry</h3>
+        <p data-edit>每个Agent必须登记：业务目的、允许数据源、禁止访问范围、允许动作、禁止动作、输出格式、升级条件、Reviewer、最终Owner、权限期限和停用条件。</p>
+        <h3>Claim Ledger</h3>
+        <p data-edit><strong>F</strong> 直接事实 · <strong>C</strong> 企业主张 · <strong>I</strong> 分析推论 · <strong>O</strong> 最终观点。每条记录来源、日期、口径、反例、证据强度和责任人。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="roadmap">
+  <div class="shell">
+    <div class="section-head">
+      <h2>迭代路线图</h2>
+      <p>模块不是一次定死。根据使用反馈、案例密度与决策价值，按周期增加、调整或停用。</p>
+    </div>
+    <div id="roadmapGrid" class="summary-grid"></div>
+  </div>
+</section>
+
+<section id="workflow">
+  <div class="shell">
+    <div class="section-head"><h2>Luxury BA Workflow</h2><p>不是 Raw Data → Final Deck，而是意图、证据、竞争假设、反方挑战、质量阻断和人工判断的连续交接。</p></div>
+    <div class="panel workflow">
+      <div class="step"><div><strong>Lin锁定业务问题</strong><br><span data-edit>给谁看、支持什么决策、初步立场是什么。</span></div></div>
+      <div class="step"><div><strong>Research Agent收集事实</strong><br><span data-edit>限定来源、日期和品牌范围，只输出证据与信息缺口。</span></div></div>
+      <div class="step"><div><strong>Data Agent完成计算</strong><br><span data-edit>沿用确认口径，无权自行更换分母、行业池或时间范围。</span></div></div>
+      <div class="step"><div><strong>Insight Agent生成竞争假设</strong><br><span data-edit>提供基准、乐观和悲观解释，并说明所需证据。</span></div></div>
+      <div class="step"><div><strong>Devil Agent寻找反例</strong><br><span data-edit>攻击口径、数量级、因果关系、benchmark和过度外推。</span></div></div>
+      <div class="step"><div><strong>QA Agent设置阻断门槛</strong><br><span data-edit>口径冲突、无来源结论或数量级异常时禁止进入正式PPT。</span></div></div>
+      <div class="step"><div><strong>Lin作出Senior Judgment</strong><br><span data-edit>确定行业Beta、品牌Alpha、CEO relevance、优先级和建议方向。</span></div></div>
+      <div class="step"><div><strong>项目Owner批准外部使用</strong><br><span data-edit>记录版本、Reviewer、批准时间和使用场景。</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="shell">
+    <blockquote class="quote" data-edit>“AI Agent正在进入组织正式分工体系；责任没有消失，而是转移到设计、授权、审核和签发的人。”</blockquote>
+  </div>
+</section>
+
+<footer>
+  <div class="shell footer-grid">
+    <div>
+      <h3>AI组织设计月报</h3>
+      <p data-edit>为 Lin 的 Senior BA OS 与 Luxury Business Analysis 工作流持续沉淀真实案例、治理机制与组织设计原则。</p>
+    </div>
+    <div>
+      <p class="edit-note" id="versionNote">Content version: v1.0</p><p class="edit-note">使用说明：点击右上角“编辑模式”，直接修改虚线框中的文字；再次点击退出后，内容会自动保存在当前浏览器。点击“导出 HTML”可下载包含修改内容的新版本。</p>
+      <button id="resetBtn">恢复原始内容</button>
+      <button onclick="window.print()">打印 / PDF</button>
+    </div>
+  </div>
+</footer>
+<div class="toast" id="toast">已保存到浏览器</div>
+
+<script src="data/site-config.js"></script>
+<script src="data/site-data.js"></script>
+<script>
+  const original = document.documentElement.outerHTML;
+  const editable = [...document.querySelectorAll('[data-edit]')];
+  const editBtn = document.getElementById('editBtn');
+  const toast = document.getElementById('toast');
+  let editing = false;
+
+  function showToast(text){
+    toast.textContent=text;toast.style.display='block';
+    setTimeout(()=>toast.style.display='none',1600);
+  }
+  function save(){
+    const data=editable.map(el=>el.innerHTML);
+    localStorage.setItem('ai-org-monthly-content',JSON.stringify(data));
+    showToast('已保存到浏览器');
+  }
+  function load(){
+    const raw=localStorage.getItem('ai-org-monthly-content');
+    if(!raw)return;
+    try{JSON.parse(raw).forEach((v,i)=>{if(editable[i])editable[i].innerHTML=v})}catch(e){}
+  }
+  load();
+
+  // Apply maintainable configuration and module roadmap
+  (function(){
+    const cfg = window.SITE_CONFIG || {}; const vn=document.getElementById('versionNote'); if(vn&&cfg.contentVersion)vn.textContent='Content version: '+cfg.contentVersion;
+    document.title = cfg.siteTitle || document.title;
+    const brand = document.querySelector('.brand');
+    if (brand && cfg.brand) brand.textContent = cfg.brand;
+    const cadenceChip = document.getElementById('cadenceChip');
+    if (cadenceChip) cadenceChip.textContent = cfg.cadenceLabel || '每月更新';
+    const windowChip = document.getElementById('windowChip');
+    if (windowChip && cfg.observationWindow) windowChip.textContent = '观察期 ' + cfg.observationWindow;
+
+    const grid = document.getElementById('roadmapGrid');
+    if (grid && Array.isArray(cfg.modules)) {
+      grid.innerHTML = cfg.modules.map((m, i) => `
+        <div class="summary">
+          <div class="num">${String(i+1).padStart(2,'0')}</div>
+          <div>
+            <span class="case-tag">${m.status || 'planned'}</span>
+            <h3>${m.name}</h3>
+            <p>${m.description}</p>
+          </div>
+        </div>`).join('');
+    }
+  })();
+
+
+  editBtn.addEventListener('click',()=>{
+    editing=!editing;
+    editable.forEach(el=>el.contentEditable=editing);
+    editBtn.textContent=editing?'保存并退出':'编辑模式';
+    if(!editing)save();
+  });
+
+  document.querySelectorAll('.toggle').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const card=btn.closest('.case'); card.classList.toggle('open');
+      btn.textContent=card.classList.contains('open')?'收起':'展开分析';
+    });
+  });
+  document.querySelectorAll('.filter').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));
+      btn.classList.add('active');
+      const f=btn.dataset.filter;
+      document.querySelectorAll('.case').forEach(c=>c.classList.toggle('hidden',f!=='all'&&c.dataset.cat!==f));
+    })
+  });
+  document.getElementById('resetBtn').addEventListener('click',()=>{
+    if(confirm('确认恢复到原始内容？当前浏览器修改将被清除。')){
+      localStorage.removeItem('ai-org-monthly-content');location.reload();
+    }
+  });
+  document.getElementById('exportBtn').addEventListener('click',()=>{
+    if(editing){editing=false;editable.forEach(el=>el.contentEditable=false);editBtn.textContent='编辑模式';save();}
+    const clone=document.documentElement.cloneNode(true);
+    clone.querySelectorAll('[contenteditable]').forEach(el=>el.removeAttribute('contenteditable'));
+    const blob=new Blob(['<!doctype html>\n'+clone.outerHTML],{type:'text/html;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='AI组织设计月报-2026-07.html';a.click();URL.revokeObjectURL(a.href);
+  });
+</script>
+</body>
+</html>
